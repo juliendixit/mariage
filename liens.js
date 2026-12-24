@@ -135,7 +135,8 @@ async function createLink(event) {
   const date = $("#date").value;
   if (!first || !second) return showError("Il manque un prénom.");
   if (!date) return showError("Il manque la date du mariage.");
-  if (date < today()) return showError("Cette date est déjà passée.");
+  // Sur iPhone, toucher la case y met la date du jour : elle n'est donc jamais un vrai choix.
+  if (date <= today()) return showError("Choisissez une date à venir.");
   showError("");
   const button = $("#create");
   button.disabled = true;
