@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#15130f">
+  <title>Mes mariages · Dixit Music</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <p class="wordmark">Dixit Music</p>
+    <p class="progress-text">Mes mariages</p>
+  </div>
+</header>
+
+<noscript><p class="noscript">Cette page a besoin de JavaScript pour fonctionner.</p></noscript>
+
+<main class="page owner">
+  <section id="private" hidden>
+    <h1>Cette page est privée</h1>
+    <p class="lead">Ouvrez-la avec votre adresse personnelle, celle qui contient votre code.</p>
+  </section>
+
+  <form id="new" autocomplete="off" novalidate hidden>
+    <h1>Nouveau mariage</h1>
+    <p class="lead">Remplissez ces trois cases, le lien se crée tout seul.</p>
+    <fieldset class="field">
+      <legend>Les prénoms</legend>
+      <div class="names">
+        <input type="text" id="first" aria-label="Premier prénom" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
+        <span aria-hidden="true">&amp;</span>
+        <input type="text" id="second" aria-label="Second prénom" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="date">La date du mariage</label>
+      <div class="picker empty" data-empty="Choisir une date"><input type="date" id="date"></div>
+    </div>
+    <p class="error" id="new-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-dark" id="create">Créer le lien</button>
+  </form>
+
+  <section id="ready" hidden>
+    <h1 tabindex="-1" id="ready-title"></h1>
+    <label class="field lead"><span>Votre message, prêt à envoyer</span>
+      <textarea id="message" rows="13"></textarea></label>
+    <div class="owner-actions">
+      <button type="button" class="btn btn-gold" id="share">Envoyer</button>
+      <button type="button" class="btn btn-dark" id="copy">Copier le message</button>
+      <button type="button" class="btn btn-plain" id="another">Créer un autre lien</button>
+    </div>
+  </section>
+
+  <section id="list" hidden>
+    <h2>Vos mariages</h2>
+    <p class="hint" id="list-text">Chargement…</p>
+    <button type="button" class="btn-add" id="retry" hidden>Réessayer</button>
+    <ul id="weddings"></ul>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="recap.js"></script>
+<script src="liens.js"></script>
+</body>
+</html>

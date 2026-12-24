@@ -208,4 +208,23 @@ input:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 0;
 .draft-status { flex-basis: 100%; margin-top: 20px; font-size: 14px; text-align: center; color: var(--ink-soft); }
 .draft-status:empty { display: none; }
 
+/* Page privée de Julien (liens.html) */
+.owner { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+.owner .btn { width: 100%; }
+.owner form .error { margin: 0 0 16px; }
+.owner label.lead { color: inherit; margin-top: 24px; }
+.owner-actions { display: flex; flex-direction: column; gap: 12px; }
+.owner-actions .btn-plain { padding: 12px 0; }
+#list { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); }
+#list h2 { margin: 0 0 12px; font: 400 26px/1.25 var(--serif); }
+#weddings { margin: 0; padding: 0; list-style: none; }
+#weddings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+#weddings li + li { border-top: 1px solid var(--line); }
+#weddings div { min-width: 0; }
+#weddings strong, #weddings span { display: block; overflow-wrap: anywhere; }
+#weddings strong { font-weight: 600; }
+#weddings span { font-size: 15px; color: var(--ink-soft); }
+#weddings .answered { color: var(--gold-deep); font-weight: 600; }
+#weddings .btn-add { flex: none; border-style: solid; }
+
 @media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
