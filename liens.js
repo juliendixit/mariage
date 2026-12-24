@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * Page privée de Julien : créer le lien d'un couple, l'envoyer, voir qui a répondu.
+ * Page privée de Julien : créer le lien d'un couple, l'envoyer, voir qui a répondu, supprimer un couple.
  * Son code secret est à la fin de l'adresse, après le « # » : cette partie n'est jamais transmise à l'hébergeur.
  */
 const $ = (selector) => document.querySelector(selector);
@@ -40,6 +40,17 @@ const today = () => {
 
 /* ---------- Liste ---------- */
 
+/** Un bouton de la liste ; « label » précise de quel couple il s'agit à qui n'a que la voix de l'iPhone. */
+function makeButton(text, className, label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = text;
+  if (label) button.setAttribute("aria-label", label);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 function showWeddings(weddings) {
   weddings.sort((a, b) => a.date.localeCompare(b.date));
   $("#list-text").textContent = weddings.length ? "" : "Aucun pour l’instant.";
@@ -58,15 +69,56 @@ function showWeddings(weddings) {
       ? `Réponses reçues le ${new Date(wedding.submittedAt).toLocaleDateString("fr-FR")}`
       : "Pas encore de réponses";
     text.append(names, date, state);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn-add";
-    button.textContent = "Le lien";
-    button.setAttribute("aria-label", `Le lien de ${names.textContent}`);
-    button.addEventListener("click", () => showReady(wedding));
-    item.append(text, button);
+    const actions = document.createElement("div");
+    actions.className = "wedding-actions";
+    const label = withDe(names.textContent);
+    actions.append(
+      makeButton("Le lien", "btn-add", `Le lien ${label}`, () => showReady(wedding)),
+      makeButton("Supprimer", "delete", `Supprimer le mariage ${label}`, () => askDelete(wedding, item)),
+    );
+    item.append(text, actions);
     return item;
   }));
+}
+
+/* ---------- Suppression ---------- */
+
+function askDelete(wedding, item) {
+  const names = wedding.partnerNames.join(" et ");
+  const row = [...item.childNodes];
+  const box = document.createElement("div");
+  box.className = "delete-box";
+  const question = document.createElement("p");
+  question.textContent = `Supprimer ${names} ?`;
+  question.tabIndex = -1;
+  const detail = document.createElement("p");
+  detail.textContent = "Leur lien ne marchera plus et leurs réponses seront effacées.";
+  const error = document.createElement("p");
+  error.className = "error";
+  error.setAttribute("role", "alert");
+  const yes = makeButton("Oui, supprimer", "btn btn-danger", "", async () => {
+    yes.disabled = no.disabled = true;
+    yes.textContent = "Suppression en cours…";
+    error.textContent = "";
+    try {
+      const { weddings } = await callGoogle("delete", { id: wedding.id });
+      if (shownWedding && shownWedding.id === wedding.id) showNew();
+      showWeddings(weddings);
+      $("#deleted").textContent = `${names} : c’est supprimé.`
+        + (wedding.submittedAt ? " Pensez à supprimer aussi leurs e-mails dans votre boîte." : "");
+      $("#deleted").hidden = false;
+    } catch (problem) {
+      console.warn(problem);
+      yes.disabled = no.disabled = false;
+      yes.textContent = "Oui, supprimer";
+      error.textContent = "La connexion ne passe pas. Réessayez.";
+    }
+  });
+  const no = makeButton("Non, garder", "btn btn-plain", "", () => item.replaceChildren(...row));
+  box.append(question, detail, error, yes, no);
+  $("#deleted").hidden = true;
+  item.replaceChildren(box);
+  question.focus();
 }
 
 async function loadWeddings() {
@@ -85,7 +137,15 @@ async function loadWeddings() {
 
 /* ---------- Message prêt ---------- */
 
+let shownWedding = null;
+
+function showNew() {
+  shownWedding = null;
+  showTop("new");
+}
+
 function showReady(wedding) {
+  shownWedding = wedding;
   const names = wedding.partnerNames.join(" et ");
   $("#ready-title").textContent = `Le lien ${withDe(names)} est prêt`;
   $("#message").value = `Bonjour ${names},
@@ -163,10 +223,10 @@ $("#copy").addEventListener("click", copyMessage);
 $("#share").addEventListener("click", shareMessage);
 $("#share").hidden = !navigator.share;
 $("#retry").addEventListener("click", loadWeddings);
-$("#another").addEventListener("click", () => { showTop("new"); scrollTo(0, 0); });
+$("#another").addEventListener("click", () => { showNew(); scrollTo(0, 0); });
 
 if (KEY) {
-  showTop("new");
+  showNew();
   loadWeddings();
 } else {
   showTop("private");
