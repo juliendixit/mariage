@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="format-detection" content="telephone=no">
   <meta name="theme-color" content="#15130f">
-  <title>Mes mariages · Dixit Music</title>
+  <title>Mes fêtes · Dixit Music</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <p class="wordmark">Dixit Music</p>
-    <p class="progress-text">Mes mariages</p>
+    <p class="progress-text">Mes fêtes</p>
   </div>
 </header>
 
@@ -28,18 +28,25 @@
   </section>
 
   <form id="new" autocomplete="off" novalidate hidden>
-    <h1>Nouveau mariage</h1>
-    <p class="lead">Remplissez ces trois cases, le lien se crée tout seul.</p>
+    <h1>Nouveau lien</h1>
+    <p class="lead">Remplissez ces cases, le lien se crée tout seul.</p>
     <fieldset class="field">
-      <legend>Les prénoms</legend>
+      <legend>Quelle fête ?</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="event" value="wedding" checked><span>Mariage</span></label>
+        <label class="chip"><input type="radio" name="event" value="birthday"><span>Anniversaire</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="field">
+      <legend id="names-label">Les prénoms</legend>
       <div class="names">
         <input type="text" id="first" aria-label="Premier prénom" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
-        <span aria-hidden="true">&amp;</span>
-        <input type="text" id="second" aria-label="Second prénom" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
+        <span aria-hidden="true" data-wedding-only>&amp;</span>
+        <input type="text" id="second" data-wedding-only aria-label="Second prénom" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
       </div>
     </fieldset>
     <div class="field">
-      <label for="date">La date du mariage</label>
+      <label for="date" id="date-label">La date du mariage</label>
       <div class="picker empty" data-empty="Choisir une date"><input type="date" id="date"></div>
     </div>
     <p class="error" id="new-error" role="alert" hidden></p>
@@ -58,7 +65,7 @@
   </section>
 
   <section id="list" hidden>
-    <h2>Vos mariages</h2>
+    <h2>Vos fêtes</h2>
     <p class="hint" id="deleted" role="status" hidden></p>
     <p class="hint" id="list-text">Chargement…</p>
     <button type="button" class="btn-add" id="retry" hidden>Réessayer</button>

@@ -1,5 +1,11 @@
 "use strict";
 
+/* ---------- Type de fête : index.html (mariage) ou anniversaire.html ---------- */
+
+const EVENT = document.body.dataset.event || "wedding";
+const IS_BIRTHDAY = EVENT === "birthday";
+const INFO_PAGE = IS_BIRTHDAY ? "fete" : "mariage";  // première étape : prénoms et date obligatoires
+
 /* ---------- Réponses : même forme que docs/schema-json.md ---------- */
 
 const newTrack = () => ({ title: "", artist: "", manual: true });
@@ -8,23 +14,40 @@ const newClub = () => ({ name: "", city: "", years: "", tracks: [] });
 const newProfile = () => ({
   name: "", birthYear: null, grewUpIn: "", clubs: [], radios: [], radiosOther: "",
   concerts: "", favoriteArtists: [], listensNow: "",
+  ...(IS_BIRTHDAY && { memory: { track: newTrack(), notes: "" } }),
 });
 
-const FIXED_MOMENTS = ["coupleEntrance", "firstDance", "cake", "lastSong"];
+const FIXED_MOMENTS = IS_BIRTHDAY
+  ? ["guestOfHonourEntrance", "birthdayCake", "lastSong"]
+  : ["coupleEntrance", "firstDance", "cake", "lastSong"];
 
-const answers = {
-  version: 1,
-  eventType: "wedding",
+const WEDDING_INFO = {
   wedding: {
     partnerNames: ["", ""], date: "",
     venue: { name: "", city: "" }, guestCount: null,
     schedule: { cocktail: "", dinner: "", firstDance: "" },
     ceremony: { onSite: null, equipmentNeeded: null, notes: "" },
   },
+};
+const BIRTHDAY_INFO = {
+  birthday: {
+    firstName: "", date: "", age: null,
+    respondent: null, respondentName: "", surprise: null,
+    venue: { name: "", city: "" }, guestCount: null,
+    schedule: { arrival: "", dinner: "", dancing: "", surpriseEntrance: "" },
+    theme: "",
+  },
+  animations: { notes: "", microphoneNeeded: null },
+};
+
+const answers = {
+  version: 1,
+  eventType: EVENT,
+  ...(IS_BIRTHDAY ? BIRTHDAY_INFO : WEDDING_INFO),
   keyMoments: FIXED_MOMENTS.map(newMoment),
   playlists: { links: [], mustPlay: [], ifPossible: [] },
   blacklist: { tracks: [], styles: [], notes: "" },
-  profiles: [newProfile(), newProfile()],
+  profiles: IS_BIRTHDAY ? [newProfile()] : [newProfile(), newProfile()],
   guests: {
     ages: { "20-35": null, "35-50": null, "50-65": null, "65+": null },
     children: null, musicalCultures: [], musicalCulturesOther: "", groups: "",
@@ -38,6 +61,16 @@ const answers = {
   finalNotes: "",
 };
 
+/** Les prénoms des fêtés : deux pour un mariage, un pour un anniversaire. */
+const mainNames = () => (IS_BIRTHDAY ? [answers.birthday.firstName] : answers.wedding.partnerNames);
+const mainDate = () => (IS_BIRTHDAY ? answers.birthday : answers.wedding).date;
+
+/** À qui l’on parle : les mariés, la personne fêtée, ou le proche qui répond pour elle. */
+function readerNames() {
+  const isRelative = IS_BIRTHDAY && answers.birthday.respondent === "relative";
+  return (isRelative ? [answers.birthday.respondentName] : mainNames()).filter(Boolean).join(" et ");
+}
+
 /* ---------- Outils ---------- */
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -49,6 +82,8 @@ function el(tag, props = {}, ...children) {
   node.append(...children);
   return node;
 }
+
+const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** "venue.city" → [objet venue, "city"] */
 function resolve(base, path) {
@@ -481,7 +516,12 @@ function mountPlaylistLinks() {
 
 function addMoment(moment, removable) {
   const card = $(".card", cloneTemplate("tpl-moment"));
-  $("[data-moment-title]", card).textContent = MOMENT_TITLES[moment.type];
+  const title = $("[data-moment-title]", card);
+  title.textContent = MOMENT_TITLES[moment.type];
+  if (moment.type === "guestOfHonourEntrance") {
+    title.dataset.self = "Votre arrivée";
+    title.dataset.other = "L’arrivée {de nom}";
+  }
   for (const part of $$("[data-only]", card)) {
     if (part.dataset.only !== moment.type) part.remove();
   }
@@ -520,6 +560,7 @@ function mountProfile(section) {
       add.focus({ preventScroll: true });
     });
     list.append(card);
+    applyVoice();
     add.disabled = profile.clubs.length >= MAX_CLUBS;
     return card;
   };
@@ -531,17 +572,41 @@ function mountProfile(section) {
   });
 }
 
+/* ---------- Anniversaire : « vos » ou « ses » ---------- */
+
+/** Un texte marqué data-self / data-other change selon que la personne fêtée ou un proche répond. */
+function applyVoice() {
+  if (!IS_BIRTHDAY) return;
+  const { firstName, respondent } = answers.birthday;
+  const name = firstName || "la personne fêtée";
+  for (const node of $$("[data-self]")) {
+    node.textContent = (respondent === "relative" ? node.dataset.other : node.dataset.self)
+      .replace(/\{nom\}/g, () => name).replace(/\{de nom\}/g, () => withDe(name));
+  }
+}
+
+function showBirthdayDetails() {
+  const { respondent, surprise } = answers.birthday;
+  const isRelative = respondent === "relative";
+  $("#relative-details").hidden = !isRelative;
+  for (const node of $$("[data-surprise]")) node.hidden = !isRelative || surprise !== true;
+  applyVoice();
+}
+
+function showCeremonyDetails() {
+  $("#ceremony-details").hidden = answers.wedding.ceremony.onSite !== true;
+}
+
 /* ---------- Navigation ---------- */
 
 const TOTAL_STEPS = 8;
 const PAGES = [
   { id: "accueil" },
-  { id: "mariage", step: 1 },
+  { id: INFO_PAGE, step: 1 },
   { id: "moments", step: 2 },
   { id: "incontournables", step: 3 },
   { id: "blacklist", step: 4 },
-  { id: "profil-1", step: 5, done: 4.5 },
-  { id: "profil-2", step: 5 },
+  ...(IS_BIRTHDAY ? [{ id: "profil-1", step: 5 }] : [{ id: "profil-1", step: 5, done: 4.5 }, { id: "profil-2", step: 5 }]),
   { id: "invites", step: 6 },
   { id: "ambiance", step: 7 },
   { id: "mot-de-la-fin", step: 8 },
@@ -560,9 +625,10 @@ function show(index) {
   const isEnd = page.id === "fin";
   if (page.id !== editing) editing = "";
 
-  const names = answers.wedding.partnerNames;
+  const names = mainNames();
   answers.profiles.forEach((profile, i) => { profile.name = names[i]; });
   $$("[data-profile-name]").forEach((node, i) => { node.textContent = withDe(names[i]); });
+  applyVoice();
 
   for (const section of $$("[data-page]")) section.hidden = section.dataset.page !== page.id;
   document.body.classList.toggle("on-cover", isCover);
@@ -597,8 +663,8 @@ function goTo(index) {
 /** Sans prénoms ni date (page rechargée, lien direct), on ne va pas plus loin que la première étape. */
 function showFromAddress() {
   const wanted = Math.max(0, pageIndex(location.hash.slice(1)));
-  const limit = pageIndex("mariage");
-  const allowed = wanted > limit && findWeddingErrors().length ? 0 : wanted;
+  const limit = pageIndex(INFO_PAGE);
+  const allowed = wanted > limit && findInfoErrors().length ? 0 : wanted;
   if (allowed !== wanted) history.replaceState(null, "", `#${PAGES[allowed].id}`);
   show(allowed);
 }
@@ -611,21 +677,22 @@ function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function findWeddingErrors() {
-  const { partnerNames, date } = answers.wedding;
+function findInfoErrors() {
+  const names = mainNames();
+  const date = mainDate();
   const errors = [];
   const nameInputs = $$("#names-field input");
-  const missing = nameInputs.filter((_, i) => !partnerNames[i]);
+  const missing = nameInputs.filter((_, i) => !names[i]);
   if (missing.length) {
-    errors.push({ box: "#names-error", inputs: missing, text: missing.length === 2 ? "Indiquez vos deux prénoms." : "Il manque un prénom." });
+    errors.push({ box: "#names-error", inputs: missing, text: missing.length === 2 ? "Indiquez vos deux prénoms." : IS_BIRTHDAY ? "Indiquez le prénom." : "Il manque un prénom." });
   }
-  if (!date) errors.push({ box: "#date-error", inputs: [$("#date")], text: "Indiquez la date du mariage." });
+  if (!date) errors.push({ box: "#date-error", inputs: [$("#date")], text: IS_BIRTHDAY ? "Indiquez la date de la fête." : "Indiquez la date du mariage." });
   // La date du jour est refusée aussi : Safari l'inscrit tout seul dès qu'on touche la case.
   else if (date <= today()) errors.push({ box: "#date-error", inputs: [$("#date")], text: "Choisissez une date à venir." });
   return errors;
 }
 
-function showWeddingErrors(errors) {
+function showInfoErrors(errors) {
   for (const input of [...$$("#names-field input"), $("#date")]) input.removeAttribute("aria-invalid");
   for (const id of ["#names-error", "#date-error"]) $(id).hidden = true;
   for (const { box, inputs, text } of errors) {
@@ -636,9 +703,9 @@ function showWeddingErrors(errors) {
 }
 
 function next() {
-  if (PAGES[current].id === "mariage") {
-    const errors = findWeddingErrors();
-    showWeddingErrors(errors);
+  if (PAGES[current].id === INFO_PAGE) {
+    const errors = findInfoErrors();
+    showInfoErrors(errors);
     if (errors.length) {
       const input = errors[0].inputs[0];
       input.focus({ preventScroll: true });
@@ -658,20 +725,20 @@ function next() {
 
 /* ---------- Brouillon gardé dans le navigateur ---------- */
 
-// Un brouillon par lien de mariage (?id=...).
-const WEDDING_ID = new URLSearchParams(location.search).get("id") || "";
-const DRAFT_KEY = `dixit-formulaire:${WEDDING_ID || "sans-id"}`;
+// Un brouillon par lien (?id=...).
+const EVENT_ID = new URLSearchParams(location.search).get("id") || "";
+const DRAFT_KEY = `dixit-formulaire:${EVENT_ID || (IS_BIRTHDAY ? "sans-id-anniversaire" : "sans-id")}`;
 const DRAFT_DELAY = 400;
 const BLANK_ANSWERS = JSON.stringify(answers);
 
 // Section enregistrée → endroit dans les réponses. Même liste dans google/Code.gs.
 const SECTIONS = {
-  "mariage": "wedding",
+  ...(IS_BIRTHDAY ? { "fete": "birthday", "animations": "animations" } : { "mariage": "wedding" }),
   "moments": "keyMoments",
   "incontournables": "playlists",
   "blacklist": "blacklist",
   "profil-1": "profiles.0",
-  "profil-2": "profiles.1",
+  ...(!IS_BIRTHDAY && { "profil-2": "profiles.1" }),
   "invites": "guests",
   "ambiance": "mood",
   "mot-de-la-fin": "finalNotes",
@@ -711,7 +778,11 @@ function restoreAnswers(saved) {
   copy.keyMoments = copy.keyMoments
     .filter((moment) => moment?.type in MOMENT_TITLES)
     .map((moment) => ({ ...merge(newMoment(moment.type), moment), track: { ...newTrack(), ...moment.track } }));
-  copy.profiles = [0, 1].map((i) => merge(newProfile(), copy.profiles[i]));
+  copy.profiles = answers.profiles.map((_, i) => {
+    const profile = merge(newProfile(), copy.profiles[i]);
+    if (IS_BIRTHDAY) profile.memory.track = { ...newTrack(), ...copy.profiles[i]?.memory?.track };
+    return profile;
+  });
   for (const profile of copy.profiles) profile.clubs = profile.clubs.map((club) => merge(newClub(), club));
   Object.assign(answers, copy);
 }
@@ -790,7 +861,7 @@ let linkUnknown = false;
 let loadFailed = false;
 let pushing = null;
 
-const isConnected = () => Boolean(GOOGLE_URL && WEDDING_ID && !linkUnknown);
+const isConnected = () => Boolean(GOOGLE_URL && EVENT_ID && !linkUnknown);
 
 async function callGoogle(action, data, { timeout, keepalive = false }) {
   const controller = new AbortController();
@@ -800,7 +871,7 @@ async function callGoogle(action, data, { timeout, keepalive = false }) {
     const response = await fetch(GOOGLE_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, id: WEDDING_ID, ...data }),
+      body: JSON.stringify({ action, id: EVENT_ID, ...data }),
       credentials: "omit",
       keepalive,
       signal: controller.signal,
@@ -824,10 +895,10 @@ async function pullAnswers() {
       object[key] = data;
       draft.exists = true;
     }
-    const { wedding } = latest;
-    if (!reply.sections.mariage && !wedding.partnerNames.some(Boolean) && !wedding.date) {
-      wedding.partnerNames = reply.prefill.partnerNames;
-      wedding.date = reply.prefill.date;
+    if (!reply.sections[INFO_PAGE] && !mainNames().some(Boolean) && !mainDate()) {
+      const { partnerNames, date } = reply.prefill;
+      if (IS_BIRTHDAY) Object.assign(latest.birthday, { firstName: partnerNames[0], date });
+      else Object.assign(latest.wedding, { partnerNames, date });
     }
     restoreAnswers(latest);
     draft.submittedAt = reply.submittedAt;
@@ -889,7 +960,9 @@ async function submitAnswers() {
     showEnd();
     $("#send-error").textContent = {
       unknown: "Ce lien n’est pas reconnu. Rouvrez celui que je vous ai envoyé, ou prévenez-moi.",
-      incomplete: "Il manque vos prénoms ou la date du mariage, à la première étape.",
+      incomplete: IS_BIRTHDAY
+        ? "Il manque le prénom ou la date de la fête, à la première étape."
+        : "Il manque vos prénoms ou la date du mariage, à la première étape.",
     }[error.code] || "L’envoi n’a pas abouti. Vos réponses ne sont pas perdues\u00a0: vérifiez votre connexion, puis réessayez.";
     $("#send-error").hidden = false;
   }
@@ -918,19 +991,20 @@ function showRecap() {
 
 /** La dernière page : à envoyer, envoyé, ou modifié depuis l’envoi. */
 function showEnd() {
-  const names = answers.wedding.partnerNames.join(" et ");
+  const names = readerNames();
+  const thanks = names ? `merci ${names}` : "merci";
   const sent = isConnected() && draft.submittedAt && !draft.changed;
   const button = $("#send");
   let title = "Avant d’envoyer";
-  let text = `Merci ${names}. Relisez vos réponses, corrigez ce que vous voulez, puis envoyez-les-moi en bas de la page.`;
+  let text = `${capitalize(thanks)}. Relisez vos réponses, corrigez ce que vous voulez, puis envoyez-les-moi en bas de la page.`;
   if (sent) {
-    title = `C’est envoyé, merci ${names}`;
+    title = `C’est envoyé, ${thanks}`;
     text = "J’ai bien reçu vos réponses. Vous pouvez encore les modifier et me les renvoyer avec ce même lien.";
   } else if (isConnected() && draft.submittedAt) {
     title = "Des réponses ont changé";
     text = "Vos réponses ont été modifiées depuis votre dernier envoi. Renvoyez-les, en bas de la page, pour que je reçoive la bonne version.";
   } else if (!isConnected()) {
-    title = `Merci ${names}`;
+    title = capitalize(thanks);
     text = GOOGLE_URL
       ? "Ce lien n’est pas complet, vos réponses ne peuvent donc pas m’être envoyées. Rouvrez celui que vous avez reçu, ou prévenez-moi."
       : "Version d’essai\u00a0: l’envoi n’est pas encore branché. Vos réponses sont gardées sur cet appareil, mais elles ne m’ont pas été transmises.";
@@ -948,9 +1022,9 @@ function showEnd() {
 
 /** L’accueil change quand des réponses sont déjà gardées, ou quand Google ne répond pas. */
 function showCover() {
-  const names = answers.wedding.partnerNames.filter(Boolean).join(" et ");
+  const names = readerNames();
   const known = draft.exists;
-  $("#cover-title").textContent = !known ? "Votre mariage en musique" : names ? `Vous revoilà, ${names}` : "Vous revoilà";
+  $("#cover-title").textContent = !known ? (IS_BIRTHDAY ? "Un anniversaire en musique" : "Votre mariage en musique") : names ? `Vous revoilà, ${names}` : "Vous revoilà";
   $("#cover-loading").hidden = true;
   $("#cover-problem").hidden = !loadFailed && !linkUnknown;
   $("#cover-problem-text").textContent = linkUnknown
@@ -961,7 +1035,7 @@ function showCover() {
   $("#cover-new").hidden = known || loadFailed || linkUnknown;
   $("#cover-back").hidden = !known || linkUnknown;
   // Une fois chez Google, les réponses sont communes aux deux mariés : pas d’effacement d’un seul geste.
-  $("#restart").hidden = Boolean(GOOGLE_URL && WEDDING_ID);
+  $("#restart").hidden = Boolean(GOOGLE_URL && EVENT_ID);
   $("#restart-confirm").hidden = true;
 }
 
@@ -971,8 +1045,8 @@ function askRestart(asking) {
 }
 
 function resume() {
-  const wanted = Math.max(pageIndex("mariage"), pageIndex(draft.page));
-  goTo(findWeddingErrors().length ? pageIndex("mariage") : wanted);
+  const wanted = Math.max(pageIndex(INFO_PAGE), pageIndex(draft.page));
+  goTo(findInfoErrors().length ? pageIndex(INFO_PAGE) : wanted);
 }
 
 function restart() {
@@ -1003,12 +1077,14 @@ function mountForm() {
     answers.keyMoments.push(moment);
     $("input", addMoment(moment, true)).focus();
   }));
-  const showCeremonyDetails = () => { $("#ceremony-details").hidden = answers.wedding.ceremony.onSite !== true; };
-  $('[data-choice="wedding.ceremony.onSite"]').addEventListener("choice", showCeremonyDetails);
-  showCeremonyDetails();
-  // Une erreur affichée disparaît dès qu’elle est corrigée.
-  $('[data-page="mariage"]').addEventListener("input", () => {
-    if ($('[data-page="mariage"] [aria-invalid]')) showWeddingErrors(findWeddingErrors());
+  const infoPage = $(`[data-page="${INFO_PAGE}"]`);
+  const showDetails = IS_BIRTHDAY ? showBirthdayDetails : showCeremonyDetails;
+  infoPage.addEventListener("choice", showDetails);
+  showDetails();
+  infoPage.addEventListener("input", () => {
+    applyVoice();
+    // Une erreur affichée disparaît dès qu’elle est corrigée.
+    if ($("[aria-invalid]", infoPage)) showInfoErrors(findInfoErrors());
   });
   document.addEventListener("focusin", (event) => closeResults(event.target));
   $("#form").addEventListener("submit", (event) => event.preventDefault());

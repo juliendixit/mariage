@@ -47,6 +47,7 @@ h1:focus-visible { outline: none; }
 .lead + * { margin-top: 32px; }
 .hint { margin: 0 0 12px; font-size: 15px; color: var(--ink-soft); }
 .add-row + .hint { margin-top: 12px; }
+.add-row + .hint + .field { margin-top: 32px; }
 .recap-block { position: relative; padding: 22px 0; border-top: 1px solid var(--line); scroll-margin-top: calc(60px + env(safe-area-inset-top)); }
 .recap-block h2 { margin: 0; padding-right: 92px; font: 400 24px/1.25 var(--serif); }
 .recap-edit {

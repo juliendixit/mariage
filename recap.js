@@ -10,6 +10,7 @@
 
 const OPTIONS = {
   yesNo: [[true, "Oui"], [false, "Non"]],
+  respondent: [["guestOfHonour", "C’est mon anniversaire"], ["relative", "C’est l’anniversaire d’un proche"]],
   amount: [["few", "Peu"], ["some", "Pas mal"], ["many", "Beaucoup"]],
   energy: [[1, "1 sur 5"], [2, "2 sur 5"], [3, "3 sur 5"], [4, "4 sur 5"], [5, "5 sur 5"]],
   share: [[0, "Très peu"], [25, "Un quart"], [50, "La moitié"], [75, "Trois quarts"], [100, "Presque tout"]],
@@ -33,6 +34,8 @@ const MOMENT_TITLES = {
   coupleEntrance: "L’entrée dans la salle",
   firstDance: "L’ouverture de bal",
   cake: "La pièce montée",
+  guestOfHonourEntrance: "L’arrivée de la personne fêtée",
+  birthdayCake: "Le gâteau",
   lastSong: "La dernière chanson",
   tribute: "Un hommage",
   other: "Un autre moment",
@@ -83,13 +86,33 @@ function summarize(answers) {
     sections.push({ page, title, lines });
   };
 
+  const isBirthday = answers.eventType === "birthday";
   const wedding = object(answers.wedding);
-  const venue = object(wedding.venue);
-  const schedule = object(wedding.schedule);
+  const birthday = object(answers.birthday);
+  const venue = object(isBirthday ? birthday.venue : wedding.venue);
+  const schedule = object(isBirthday ? birthday.schedule : wedding.schedule);
   const ceremony = object(wedding.ceremony);
-  const names = list(wedding.partnerNames).map(text);
+  const names = isBirthday ? [text(birthday.firstName)] : list(wedding.partnerNames).map(text);
   const onSite = ceremony.onSite === true;
-  section("mariage", "Le mariage", [
+  const isRelative = birthday.respondent === "relative";
+  const isSurprise = isRelative && birthday.surprise === true;
+  if (isBirthday) section("fete", "La fête", [
+    ["Personne fêtée", names[0]],
+    ["Âge fêté", text(birthday.age) && `${text(birthday.age)} ans`],
+    ["Qui répond", isRelative ? join(["Un proche", birthday.respondentName], " : ") : birthday.respondent && "La personne fêtée"],
+    ["Fête surprise", isRelative && one("yesNo", birthday.surprise)],
+    ["Date", birthday.date ? frenchDate(birthday.date) : ""],
+    ["Lieu", join([venue.name, venue.city], ", ")],
+    ["Nombre d’invités", birthday.guestCount],
+    ["Horaires", join([
+      schedule.arrival && `invités à ${time(schedule.arrival)}`,
+      schedule.dinner && `repas à ${time(schedule.dinner)}`,
+      schedule.dancing && `danse à ${time(schedule.dancing)}`,
+    ], ", ")],
+    [names[0] ? `Arrivée surprise ${withDe(names[0])}` : "Arrivée surprise", isSurprise && time(schedule.surpriseEntrance)],
+    ["Thème ou tenue", birthday.theme],
+  ]);
+  else section("mariage", "Le mariage", [
     ["Prénoms", join(names, " et ")],
     ["Date", wedding.date ? frenchDate(wedding.date) : ""],
     ["Lieu", join([venue.name, venue.city], ", ")],
@@ -104,11 +127,19 @@ function summarize(answers) {
     ["Précision sur la cérémonie", onSite && ceremony.notes],
   ]);
 
+  const animations = object(answers.animations);
+  const momentTitle = ({ type, label }) => (type === "guestOfHonourEntrance" && names[0]
+    ? `L’arrivée ${withDe(names[0])}`
+    : text(label) || MOMENT_TITLES[type] || MOMENT_TITLES.other);
   section("moments", "Les moments clés", list(answers.keyMoments).map(object).map((moment) => [
-    text(moment.label) || MOMENT_TITLES[moment.type] || MOMENT_TITLES.other,
-    [track(moment.track), moment.notes, moment.trustDj === true && "On vous fait confiance",
+    momentTitle(moment),
+    [track(moment.track), moment.notes,
+      moment.trustDj === true && (isBirthday ? "Je vous fais confiance" : "On vous fait confiance"),
       moment.surpriseAfter === true && "Avec un enchaînement surprise juste après"],
-  ]));
+  ]).concat(isBirthday ? [
+    ["Discours, vidéo, jeu", animations.notes],
+    ["Un micro", one("yesNo", animations.microphoneNeeded)],
+  ] : []));
 
   const playlists = object(answers.playlists);
   section("incontournables", "Les incontournables", [
@@ -124,8 +155,9 @@ function summarize(answers) {
     ["Autre chose à éviter", blacklist.notes],
   ]);
 
-  [0, 1].forEach((i) => {
+  (isBirthday ? [0] : [0, 1]).forEach((i) => {
     const profile = object(list(answers.profiles)[i]);
+    const memory = object(profile.memory);
     section(`profil-${i + 1}`, names[i] ? `Le profil musical ${withDe(names[i])}` : "Le profil musical", [
       ["Année de naissance", profile.birthYear],
       ["Lieu d’enfance", profile.grewUpIn],
@@ -136,6 +168,7 @@ function summarize(answers) {
       ["Artistes préférés", join(list(profile.favoriteArtists), ", ")],
       ["Festivals et concerts", profile.concerts],
       ["Écoute en ce moment", profile.listensNow],
+      ["Une chanson, un souvenir", [track(memory.track), memory.notes]],
     ]);
   });
 
@@ -156,8 +189,8 @@ function summarize(answers) {
     return [many(group, styles).join(" · "), one("energy", energy) && `Énergie : ${one("energy", energy)}`];
   };
   section("ambiance", "L’ambiance", [
-    ["Le cocktail", part(mood.cocktail, "calmStyles")],
-    ["Le dîner", part(mood.dinner, "calmStyles")],
+    [isBirthday ? "L’apéritif" : "Le cocktail", part(mood.cocktail, "calmStyles")],
+    [isBirthday ? "Le repas" : "Le dîner", part(mood.dinner, "calmStyles")],
     ["La soirée", part(mood.party, "partyStyles")],
     ["Part de musique française", one("share", mood.frenchShare)],
     ["Décennies préférées", join(many("decades", mood.decades), ", ")],
