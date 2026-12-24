@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#15130f">
+  <title>Votre mariage en musique · Dixit Music</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" hidden>
+  <div class="topbar-inner">
+    <p class="wordmark">Dixit Music</p>
+    <p class="progress-text" id="progress-text"></p>
+  </div>
+  <div class="progress" id="progress" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="8">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+</header>
+
+<noscript><p class="noscript">Ce formulaire a besoin de JavaScript pour fonctionner.</p></noscript>
+
+<form id="form" autocomplete="off" novalidate>
+
+  <!-- Accueil -->
+  <section class="page cover" data-page="accueil" hidden>
+    <div class="cover-inner">
+      <p class="cover-mark">Dixit Music</p>
+      <h1 tabindex="-1" id="cover-title">Votre mariage en musique</h1>
+      <p id="cover-loading">Un instant, je retrouve vos réponses…</p>
+      <div id="cover-problem" class="cover-problem" hidden>
+        <p id="cover-problem-text"></p>
+        <button type="button" class="btn btn-outline" id="retry">Réessayer</button>
+      </div>
+      <div id="cover-new" hidden>
+        <p>Quelques questions pour apprendre à vous connaître et préparer une soirée qui vous ressemble.</p>
+        <p>Seuls vos prénoms et la date sont obligatoires. Pour le reste, répondez à ce qui vous parle et passez ce que vous voulez.</p>
+        <button type="button" class="btn btn-gold" data-next>Commencer</button>
+      </div>
+      <div id="cover-back" hidden>
+        <p>Vos réponses ont été gardées. Reprenez où vous en étiez.</p>
+        <button type="button" class="btn btn-gold" id="resume">Reprendre</button>
+        <button type="button" class="btn btn-plain" id="restart">Recommencer à zéro</button>
+        <div id="restart-confirm" class="restart-confirm" hidden>
+          <p>Effacer toutes vos réponses&nbsp;? Vous ne pourrez pas les retrouver.</p>
+          <button type="button" class="btn btn-outline" id="restart-yes">Oui, tout effacer</button>
+          <button type="button" class="btn btn-plain" id="restart-cancel">Non, les garder</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Le mariage -->
+  <section class="page" data-page="mariage" hidden>
+    <h1 tabindex="-1">Le mariage</h1>
+    <p class="lead">Commençons par l’essentiel.</p>
+
+    <fieldset class="field" id="names-field">
+      <legend>Vos prénoms <em>obligatoire</em></legend>
+      <div class="names">
+        <input type="text" data-bind="wedding.partnerNames.0" aria-label="Premier prénom" aria-describedby="names-error" autocapitalize="words" maxlength="60">
+        <span aria-hidden="true">&amp;</span>
+        <input type="text" data-bind="wedding.partnerNames.1" aria-label="Second prénom" aria-describedby="names-error" autocapitalize="words" maxlength="60">
+      </div>
+      <p class="error" id="names-error" hidden></p>
+    </fieldset>
+
+    <div class="field" id="date-field">
+      <label for="date">Date du mariage <em>obligatoire</em></label>
+      <div class="picker" data-empty="Choisir une date"><input type="date" id="date" data-bind="wedding.date" aria-describedby="date-error"></div>
+      <p class="error" id="date-error" hidden></p>
+    </div>
+
+    <label class="field"><span>Lieu de la réception</span>
+      <input type="text" data-bind="wedding.venue.name" placeholder="Nom du domaine, de la salle…"></label>
+    <label class="field"><span>Ville</span>
+      <input type="text" data-bind="wedding.venue.city" autocapitalize="words"></label>
+    <label class="field short"><span>Nombre d’invités</span>
+      <input type="text" inputmode="numeric" maxlength="4" data-bind="wedding.guestCount" data-type="number"></label>
+
+    <fieldset class="field">
+      <legend>Les horaires, même approximatifs</legend>
+      <div class="times">
+        <label><span>Cocktail</span><div class="picker" data-empty="--:--"><input type="time" data-bind="wedding.schedule.cocktail"></div></label>
+        <label><span>Dîner</span><div class="picker" data-empty="--:--"><input type="time" data-bind="wedding.schedule.dinner"></div></label>
+        <label><span>Bal</span><div class="picker" data-empty="--:--"><input type="time" data-bind="wedding.schedule.firstDance"></div></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Une cérémonie a-t-elle lieu sur place ?</legend>
+      <div data-choice="wedding.ceremony.onSite" data-options="yesNo"></div>
+    </fieldset>
+    <div id="ceremony-details" hidden>
+      <fieldset class="field">
+        <legend>Avez-vous besoin d’une enceinte et d’un micro pour la cérémonie ?</legend>
+        <p class="hint">Je n’anime pas les cérémonies, mais il m’arrive d’installer le matériel.</p>
+        <div data-choice="wedding.ceremony.equipmentNeeded" data-options="yesNo"></div>
+      </fieldset>
+      <label class="field"><span>Une précision sur la cérémonie ?</span>
+        <textarea rows="2" data-bind="wedding.ceremony.notes" placeholder="Heure, emplacement, nombre d’intervenants…"></textarea></label>
+    </div>
+  </section>
+
+  <!-- 2. Les moments clés -->
+  <section class="page" data-page="moments" hidden>
+    <h1 tabindex="-1">Les moments clés</h1>
+    <p class="lead">Un morceau en tête ? Cherchez-le. Sinon, cochez « On vous fait confiance » et je m’en occupe.</p>
+    <div id="moments"></div>
+    <div class="add-row">
+      <button type="button" class="btn-add" data-add-moment="tribute">Ajouter un hommage</button>
+      <button type="button" class="btn-add" data-add-moment="other">Ajouter un autre moment</button>
+    </div>
+    <p class="hint">Un autre moment, c’est par exemple une animation ou une surprise préparée par vos invités.</p>
+  </section>
+
+  <!-- 3. Les incontournables -->
+  <section class="page" data-page="incontournables" hidden>
+    <h1 tabindex="-1">Les incontournables</h1>
+    <p class="lead">Les morceaux que vous voulez entendre ce soir-là.</p>
+    <fieldset class="field">
+      <legend>Vous avez déjà une playlist&nbsp;?</legend>
+      <p class="hint">Collez son lien ici&nbsp;: Spotify, Deezer, Apple Music ou YouTube. Dans Spotify, touchez «&nbsp;Partager&nbsp;», puis «&nbsp;Copier le lien&nbsp;».</p>
+      <p class="hint">Vérifiez qu’elle n’est pas privée, sinon je ne pourrai pas l’ouvrir.</p>
+      <div id="playlist-links"></div>
+      <button type="button" class="btn-add" id="add-playlist-link">Ajouter une autre playlist</button>
+    </fieldset>
+    <fieldset class="field">
+      <legend>À passer absolument</legend>
+      <p class="hint">20 morceaux au maximum, pour garder de la place à l’improvisation.</p>
+      <div data-tracks="playlists.mustPlay" data-max="20" data-counter></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Si possible</legend>
+      <p class="hint">Ceux qui vous feraient plaisir, si le moment s’y prête. Autant que vous voulez.</p>
+      <div data-tracks="playlists.ifPossible"></div>
+    </fieldset>
+  </section>
+
+  <!-- 4. La blacklist -->
+  <section class="page" data-page="blacklist" hidden>
+    <h1 tabindex="-1">La blacklist</h1>
+    <p class="lead">Ce que vous ne voulez surtout pas entendre. Ici, tout est permis.</p>
+    <fieldset class="field">
+      <legend>Les styles à éviter</legend>
+      <div data-chips="blacklist.styles" data-options="avoid"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Les morceaux interdits</legend>
+      <div data-tracks="blacklist.tracks"></div>
+    </fieldset>
+    <label class="field"><span>Autre chose à éviter ?</span>
+      <textarea rows="3" data-bind="blacklist.notes" placeholder="Un artiste, un souvenir, un sujet délicat…"></textarea></label>
+  </section>
+
+  <!-- 5. Profil musical : une page par personne -->
+  <section class="page" data-page="profil-1" data-profile="0" hidden></section>
+  <section class="page" data-page="profil-2" data-profile="1" hidden></section>
+
+  <!-- 6. Les invités -->
+  <section class="page" data-page="invites" hidden>
+    <h1 tabindex="-1">Les invités</h1>
+    <p class="lead">Pour que chacun ait son moment sur la piste.</p>
+    <fieldset class="field">
+      <legend>La répartition des âges</legend>
+      <div class="rows">
+        <div class="row" role="group" aria-label="20 à 35 ans"><span>20-35 ans</span><div data-choice="guests.ages.20-35" data-options="amount"></div></div>
+        <div class="row" role="group" aria-label="35 à 50 ans"><span>35-50 ans</span><div data-choice="guests.ages.35-50" data-options="amount"></div></div>
+        <div class="row" role="group" aria-label="50 à 65 ans"><span>50-65 ans</span><div data-choice="guests.ages.50-65" data-options="amount"></div></div>
+        <div class="row" role="group" aria-label="65 ans et plus"><span>65 ans et +</span><div data-choice="guests.ages.65+" data-options="amount"></div></div>
+      </div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Y aura-t-il des enfants ?</legend>
+      <div data-choice="guests.children" data-options="yesNo"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Des musiques du monde à mettre à l’honneur ?</legend>
+      <div data-chips="guests.musicalCultures" data-options="cultures"></div>
+      <input type="text" class="after" data-bind="guests.musicalCulturesOther" aria-label="Autres musiques du monde" placeholder="Autres…">
+    </fieldset>
+    <label class="field"><span>Des groupes d’amis à faire réagir ?</span>
+      <textarea rows="3" data-bind="guests.groups" placeholder="Les copains du rugby, les cousins, l’école de commerce… et leurs morceaux fétiches"></textarea></label>
+  </section>
+
+  <!-- 7. L’ambiance -->
+  <section class="page" data-page="ambiance" hidden>
+    <h1 tabindex="-1">L’ambiance</h1>
+    <p class="lead">Du premier verre à la dernière danse.</p>
+    <fieldset class="card">
+      <legend>Le cocktail</legend>
+      <div data-chips="mood.cocktail.styles" data-options="calmStyles"></div>
+      <div data-scale="mood.cocktail.energy" data-options="energy" data-low="Calme" data-high="Festif" data-label="Énergie du cocktail"></div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>Le dîner</legend>
+      <div data-chips="mood.dinner.styles" data-options="calmStyles"></div>
+      <div data-scale="mood.dinner.energy" data-options="energy" data-low="Calme" data-high="Festif" data-label="Énergie du dîner"></div>
+    </fieldset>
+    <fieldset class="card">
+      <legend>La soirée</legend>
+      <div data-chips="mood.party.styles" data-options="partyStyles"></div>
+      <div data-scale="mood.party.energy" data-options="energy" data-low="Calme" data-high="Festif" data-label="Énergie de la soirée"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>La part de musique française</legend>
+      <div data-scale="mood.frenchShare" data-options="share" data-low="Très peu" data-high="Presque tout" data-label="Part de musique française"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Vos décennies préférées</legend>
+      <div data-chips="mood.decades" data-options="decades"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>La fin de soirée</legend>
+      <div data-choice="mood.ending" data-options="ending"></div>
+    </fieldset>
+  </section>
+
+  <!-- 8. Le mot de la fin -->
+  <section class="page" data-page="mot-de-la-fin" hidden>
+    <h1 tabindex="-1">Le mot de la fin</h1>
+    <p class="lead">Une envie, une crainte, une histoire à me raconter ? C’est ici.</p>
+    <label class="field"><span>Votre message</span>
+      <textarea rows="8" data-bind="finalNotes"></textarea></label>
+  </section>
+
+  <!-- Fin : envoi, puis confirmation (textes dans app.js, showEnd) -->
+  <section class="page" data-page="fin" hidden>
+    <h1 tabindex="-1" id="end-title"></h1>
+    <p class="lead" id="end-text"></p>
+    <div class="recap" id="recap"></div>
+    <div class="end-actions">
+      <p class="error" id="send-error" role="alert" hidden></p>
+      <button type="button" class="btn btn-dark" id="send">Envoyer mes réponses</button>
+    </div>
+    <p class="privacy">Vos réponses servent uniquement à préparer votre soirée. Dixit Music est seul à les recevoir, par l’intermédiaire de Google, et les supprime 6 mois après le mariage. Pour les faire supprimer avant, écrivez à <a href="mailto:dixitmusic83@gmail.com">dixitmusic83@gmail.com</a>.</p>
+  </section>
+
+  <nav class="nav" id="nav" aria-label="Étapes" hidden>
+    <button type="button" class="btn btn-plain" data-prev>Précédent</button>
+    <button type="button" class="btn btn-dark" data-next>Suivant</button>
+    <p class="draft-status" id="draft-status" role="status"></p>
+  </nav>
+</form>
+
+<!-- Modèles répétés par app.js -->
+<template id="tpl-profile">
+  <h1 tabindex="-1">Le profil musical <span data-profile-name></span></h1>
+  <p class="lead">La page la plus précieuse pour moi : vos souvenirs en disent plus que n’importe quelle playlist.</p>
+  <label class="field short"><span>Année de naissance</span>
+    <input type="text" inputmode="numeric" maxlength="4" data-bind="birthYear" data-type="number"></label>
+  <label class="field"><span>Où avez-vous grandi ?</span>
+    <input type="text" data-bind="grewUpIn" autocapitalize="words"></label>
+  <fieldset class="field">
+    <legend>Les radios de votre adolescence</legend>
+    <div data-chips="radios" data-options="radios"></div>
+    <input type="text" class="after" data-bind="radiosOther" aria-label="Autres radios" placeholder="Autres…">
+  </fieldset>
+  <fieldset class="field">
+    <legend>Vos boîtes de nuit</legend>
+    <p class="hint">Celles où vous avez dansé, trois au maximum.</p>
+    <div data-clubs></div>
+    <button type="button" class="btn-add" data-add-club>Ajouter une boîte de nuit</button>
+  </fieldset>
+  <label class="field"><span>Vos artistes préférés</span>
+    <input type="text" data-bind="favoriteArtists" data-type="list" placeholder="Séparez-les par une virgule"></label>
+  <label class="field"><span>Festivals et concerts qui vous ont marqué</span>
+    <textarea rows="3" data-bind="concerts"></textarea></label>
+  <label class="field"><span>Et en ce moment, vous écoutez quoi ?</span>
+    <textarea rows="3" data-bind="listensNow"></textarea></label>
+</template>
+
+<template id="tpl-club">
+  <div class="card" role="group" aria-label="Boîte de nuit">
+    <button type="button" class="remove" data-remove aria-label="Retirer cette boîte de nuit"></button>
+    <label class="field"><span>Nom</span><input type="text" data-bind="name" autocapitalize="words"></label>
+    <div class="two">
+      <label class="field"><span>Ville</span><input type="text" data-bind="city" autocapitalize="words"></label>
+      <label class="field"><span>Années</span><input type="text" data-bind="years" placeholder="2012-2015"></label>
+    </div>
+    <fieldset class="field">
+      <legend>Les morceaux qui vous la rappellent</legend>
+      <div data-tracks="tracks" data-max="3"></div>
+    </fieldset>
+  </div>
+</template>
+
+<template id="tpl-moment">
+  <fieldset class="card">
+    <legend data-moment-title></legend>
+    <button type="button" class="remove" data-remove aria-label="Retirer ce moment"></button>
+    <label class="field" data-only="other"><span>Quel moment ?</span>
+      <input type="text" data-bind="label" placeholder="Une animation, une surprise…"></label>
+    <div data-track="track"></div>
+    <label class="field"><span>Une précision ?</span>
+      <textarea rows="2" data-bind="notes" placeholder="La version, le passage, le déroulé…"></textarea></label>
+    <label class="check"><input type="checkbox" data-bind="trustDj" data-type="boolean"><span>On vous fait confiance</span></label>
+    <label class="check" data-only="firstDance"><input type="checkbox" data-bind="surpriseAfter" data-type="boolean"><span>Prévoir un enchaînement surprise juste après</span></label>
+  </fieldset>
+</template>
+
+<template id="tpl-link">
+  <div class="track">
+    <div class="track-line">
+      <div class="track-inputs">
+        <input type="url" data-url aria-label="Lien de la playlist" placeholder="Lien de la playlist" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" data-bind="notes" aria-label="Précision sur la playlist" placeholder="Pour le cocktail, la soirée…">
+      </div>
+      <button type="button" class="remove" data-remove aria-label="Retirer cette playlist"></button>
+    </div>
+    <p class="error" data-link-error hidden>Cela ne ressemble pas à un lien. Copiez-le depuis votre application de musique.</p>
+  </div>
+</template>
+
+<template id="tpl-track">
+  <div class="track">
+    <div class="track-line">
+      <input type="text" data-search aria-label="Chercher un morceau" placeholder="Titre ou artiste" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="track-chosen" hidden>
+        <img alt="" width="52" height="52">
+        <p><strong></strong><span></span></p>
+      </div>
+      <div class="track-inputs" hidden>
+        <input type="text" data-title aria-label="Titre du morceau" placeholder="Titre" enterkeyhint="next">
+        <input type="text" data-artist aria-label="Artiste" placeholder="Artiste" enterkeyhint="done">
+      </div>
+      <button type="button" class="remove" data-remove aria-label="Retirer ce morceau"></button>
+    </div>
+    <div class="results" aria-live="polite" hidden></div>
+  </div>
+</template>
+
+<script src="config.js"></script>
+<script src="recap.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
