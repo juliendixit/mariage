@@ -1,7 +1,8 @@
 "use strict";
 
 /*
- * Page privée de Julien : créer le lien d'une fête, l'envoyer, voir qui a répondu, supprimer une fête.
+ * Page privée de Julien : créer le lien d'une fête, l'envoyer, voir qui a répondu, préparer le texte pour Claude
+ * (prompt.js), supprimer une fête.
  * Son code secret est à la fin de l'adresse, après le « # » : cette partie n'est jamais transmise à l'hébergeur.
  */
 const $ = (selector) => document.querySelector(selector);
@@ -27,9 +28,9 @@ async function callGoogle(action, data = {}) {
   }
 }
 
-/** Une seule partie du haut est visible à la fois : la page refusée, le formulaire ou le message prêt. */
+/** Une seule partie du haut est visible à la fois : la page refusée, le formulaire, le message prêt ou le texte pour Claude. */
 function showTop(id) {
-  for (const name of ["private", "new", "ready"]) $(`#${name}`).hidden = name !== id;
+  for (const name of ["private", "new", "ready", "playlist"]) $(`#${name}`).hidden = name !== id;
   $("#list").hidden = id === "private";
 }
 
@@ -78,6 +79,7 @@ function showWeddings(weddings) {
     actions.className = "wedding-actions";
     actions.append(
       makeButton("Le lien", "btn-add", `Le lien : ${names.textContent}`, () => showReady(wedding)),
+      ...(wedding.submittedAt ? [makePlaylistButton(wedding)] : []),
       makeButton("Supprimer", "delete", `Supprimer : ${names.textContent}`, () => askDelete(wedding, item)),
     );
     item.append(text, actions);
@@ -170,15 +172,17 @@ Julien, Dixit Music`;
   $("#ready-title").focus({ preventScroll: true });
 }
 
-async function copyMessage() {
+async function copyText(field, button, done) {
   try {
-    await navigator.clipboard.writeText($("#message").value);
-    $("#copy").textContent = "Message copié";
+    await navigator.clipboard.writeText(field.value);
+    button.textContent = done;
   } catch (error) {
-    $("#message").select();
-    $("#copy").textContent = "Copiez le texte sélectionné";
+    field.select();
+    button.textContent = "Copiez le texte sélectionné";
   }
 }
+
+const copyMessage = () => copyText($("#message"), $("#copy"), "Message copié");
 
 async function shareMessage() {
   try {
@@ -186,6 +190,37 @@ async function shareMessage() {
   } catch (error) {
     if (error.name !== "AbortError") copyMessage();  // AbortError : Julien a refermé le menu de partage
   }
+}
+
+/* ---------- Texte pour Claude ---------- */
+
+/** Seulement pour une fête dont les réponses sont arrivées. */
+function makePlaylistButton(wedding) {
+  const button = makeButton("Playlist", "btn-add", `Playlist : ${titleOf(wedding)}`, async () => {
+    button.disabled = true;
+    button.textContent = "Un instant…";
+    try {
+      const { sections } = await callGoogle("load", { id: wedding.id });
+      showPlaylist(wedding, sections);
+      button.textContent = "Playlist";
+    } catch (error) {
+      console.warn(error);
+      button.textContent = "Réessayer";
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+function showPlaylist(wedding, sections) {
+  shownWedding = wedding;
+  $("#playlist-title").textContent = `La playlist : ${titleOf(wedding)}`;
+  $("#prompt").value = buildPlaylistPrompt(wedding, sections);
+  $("#copy-prompt").textContent = "Copier le texte";
+  showTop("playlist");
+  scrollTo(0, 0);
+  $("#playlist-title").focus({ preventScroll: true });
 }
 
 /* ---------- Nouveau lien ---------- */
@@ -245,6 +280,8 @@ $("#date").addEventListener("input", (event) => $(".picker").classList.toggle("e
 $("#copy").addEventListener("click", copyMessage);
 $("#share").addEventListener("click", shareMessage);
 $("#share").hidden = !navigator.share;
+$("#copy-prompt").addEventListener("click", () => copyText($("#prompt"), $("#copy-prompt"), "Texte copié"));
+$("#close-prompt").addEventListener("click", () => { showNew(); scrollTo(0, 0); });
 $("#retry").addEventListener("click", loadWeddings);
 $("#another").addEventListener("click", () => { showNew(); scrollTo(0, 0); });
 

@@ -64,6 +64,17 @@
     </div>
   </section>
 
+  <section id="playlist" hidden>
+    <h1 tabindex="-1" id="playlist-title"></h1>
+    <p class="lead">Copiez ce texte, puis collez-le dans Claude sur votre Mac.</p>
+    <label class="field lead"><span>Le texte pour Claude</span>
+      <textarea id="prompt" rows="16"></textarea></label>
+    <div class="owner-actions">
+      <button type="button" class="btn btn-gold" id="copy-prompt">Copier le texte</button>
+      <button type="button" class="btn btn-plain" id="close-prompt">Retour</button>
+    </div>
+  </section>
+
   <section id="list" hidden>
     <h2>Vos fêtes</h2>
     <p class="hint" id="deleted" role="status" hidden></p>
@@ -75,6 +86,7 @@
 
 <script src="config.js"></script>
 <script src="recap.js"></script>
+<script src="prompt.js"></script>
 <script src="liens.js"></script>
 </body>
 </html>
