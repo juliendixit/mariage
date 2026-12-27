@@ -15,21 +15,47 @@
 <header class="topbar">
   <div class="topbar-inner">
     <p class="wordmark">Dixit Music</p>
-    <p class="progress-text">Mes fêtes</p>
+    <p class="progress-text" id="corner">Mes fêtes</p>
   </div>
 </header>
 
 <noscript><p class="noscript">Cette page a besoin de JavaScript pour fonctionner.</p></noscript>
 
 <main class="page owner">
-  <section id="private" hidden>
-    <h1>Cette page est privée</h1>
+  <button type="button" class="back" id="back" hidden></button>
+
+  <section id="private" data-view hidden>
+    <h1 tabindex="-1">Cette page est privée</h1>
     <p class="lead">Ouvrez-la avec votre adresse personnelle, celle qui contient votre code.</p>
   </section>
 
-  <form id="new" autocomplete="off" novalidate hidden>
-    <h1>Nouveau lien</h1>
-    <p class="lead">Remplissez ces cases, le lien se crée tout seul.</p>
+  <form id="pin" data-view autocomplete="off" novalidate hidden>
+    <h1 tabindex="-1" id="pin-title">Votre code</h1>
+    <p class="lead" id="pin-lead"></p>
+    <label class="field short"><span id="pin-label">Code à 6 chiffres</span>
+      <input type="password" inputmode="numeric" id="pin-code" maxlength="6" autocomplete="off"></label>
+    <label class="field short" id="pin-again" hidden><span>Le même, une seconde fois</span>
+      <input type="password" inputmode="numeric" id="pin-repeat" maxlength="6" autocomplete="off"></label>
+    <p class="error" id="pin-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-dark" id="pin-send">Ouvrir</button>
+  </form>
+
+  <section id="home" data-view hidden>
+    <h1 tabindex="-1">Vos fêtes</h1>
+    <p class="lead">Touchez une fête pour tout voir.</p>
+    <p class="notice" id="deleted" role="status" hidden></p>
+    <p class="hint" id="list-text" role="status">Chargement…</p>
+    <button type="button" class="btn-add" id="retry" hidden>Réessayer</button>
+    <ul id="parties"></ul>
+    <div class="owner-actions">
+      <button type="button" class="btn btn-dark" id="open-new">Nouvelle fête</button>
+      <button type="button" class="btn btn-gold" id="open-site">Envoyer mon site</button>
+    </div>
+  </section>
+
+  <form id="new" data-view autocomplete="off" novalidate hidden>
+    <h1 tabindex="-1">Nouvelle fête</h1>
+    <p class="lead">L’essentiel pour commencer. Le reste se complète plus tard.</p>
     <fieldset class="field">
       <legend>Quelle fête ?</legend>
       <div class="chips">
@@ -49,44 +75,71 @@
       <label for="date" id="date-label">La date du mariage</label>
       <div class="picker empty" data-empty="Choisir une date"><input type="date" id="date"></div>
     </div>
+    <label class="field"><span>Téléphone <em>facultatif</em></span>
+      <input type="tel" id="new-phone" maxlength="40"></label>
+    <label class="field"><span>Lieu de la réception <em>facultatif</em></span>
+      <input type="text" id="new-venue" maxlength="300"></label>
+    <fieldset class="field">
+      <legend>Où en êtes-vous ?</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="booked" value="no" checked><span>Nouvelle demande</span></label>
+        <label class="chip"><input type="radio" name="booked" value="yes"><span>Déjà réservé</span></label>
+      </div>
+      <p class="hint after">« Déjà réservé » : le contrat et l’acompte sont réglés, vous passez directement au formulaire.</p>
+    </fieldset>
     <p class="error" id="new-error" role="alert" hidden></p>
-    <button type="submit" class="btn btn-dark" id="create">Créer le lien</button>
+    <button type="submit" class="btn btn-dark" id="create">Créer la fiche</button>
   </form>
 
-  <section id="ready" hidden>
+  <section id="ready" data-view hidden>
     <h1 tabindex="-1" id="ready-title"></h1>
     <label class="field lead"><span>Votre message, prêt à envoyer</span>
       <textarea id="message" rows="13"></textarea></label>
     <div class="owner-actions">
       <button type="button" class="btn btn-gold" id="share">Envoyer</button>
       <button type="button" class="btn btn-dark" id="copy">Copier le message</button>
-      <button type="button" class="btn btn-plain" id="another">Créer un autre lien</button>
     </div>
   </section>
 
-  <section id="playlist" hidden>
-    <h1 tabindex="-1" id="playlist-title"></h1>
+  <section id="party" data-view hidden>
+    <h1 tabindex="-1" id="party-title"></h1>
+    <p class="lead" id="party-date"></p>
+    <ul class="steps" id="steps"></ul>
+    <p class="error" id="step-error" role="alert"></p>
+    <button type="button" class="btn-add" id="skip" hidden>Déjà réservé : cocher le début</button>
+    <p class="notice" id="party-unsaved" hidden>La fiche client n’est pas enregistrée. Ouvrez-la pour réessayer.</p>
+    <p class="notice" id="party-changed" hidden>Les réponses ont changé depuis que la playlist a été préparée.</p>
+    <h2>Le client</h2>
+    <div class="doors" id="client-doors"></div>
+    <h2>La musique</h2>
+    <div class="doors" id="doors"></div>
+    <div id="delete-zone"></div>
+  </section>
+
+  <section id="detail" data-view hidden>
+    <h1 tabindex="-1" id="detail-title"></h1>
+    <p class="lead" id="detail-lead"></p>
+    <p class="hint" id="detail-text" role="status" hidden></p>
+    <button type="button" class="btn-add" id="detail-retry" hidden>Réessayer</button>
+    <div id="detail-content"></div>
+  </section>
+
+  <section id="prompt-view" data-view hidden>
+    <h1 tabindex="-1">Le texte pour Claude</h1>
     <p class="lead">Copiez ce texte, puis collez-le dans Claude sur votre Mac.</p>
-    <label class="field lead"><span>Le texte pour Claude</span>
+    <label class="field lead"><span>La demande et les réponses</span>
       <textarea id="prompt" rows="16"></textarea></label>
     <div class="owner-actions">
       <button type="button" class="btn btn-gold" id="copy-prompt">Copier le texte</button>
-      <button type="button" class="btn btn-plain" id="close-prompt">Retour</button>
     </div>
-  </section>
-
-  <section id="list" hidden>
-    <h2>Vos fêtes</h2>
-    <p class="hint" id="deleted" role="status" hidden></p>
-    <p class="hint" id="list-text">Chargement…</p>
-    <button type="button" class="btn-add" id="retry" hidden>Réessayer</button>
-    <ul id="weddings"></ul>
   </section>
 </main>
 
 <script src="config.js"></script>
 <script src="recap.js"></script>
 <script src="prompt.js"></script>
+<script src="contrat.js"></script>
+<script src="suivi.js"></script>
 <script src="liens.js"></script>
 </body>
 </html>
