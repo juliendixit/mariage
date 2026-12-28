@@ -86,7 +86,7 @@ function render() {
   const { view, id, from } = history.state;
   const party = id && partyOf(id);
   if (id && !party) return goHome();
-  const shown = DETAILS[view] ? "detail" : view === "site" ? "ready" : view;
+  const shown = DETAILS[view] ? "detail" : ["site", "infos"].includes(view) ? "ready" : view;
   for (const section of document.querySelectorAll("[data-view]")) section.hidden = section.id !== shown;
   if (view !== "home") $("#deleted").hidden = true;
   $("#back").hidden = !from;
@@ -97,6 +97,7 @@ function render() {
   if (view === "party") drawParty(party);
   if (view === "ready") drawReady(party);
   if (view === "site") drawSite(party);
+  if (view === "infos") drawInfoLink(party);
   if (view === "prompt-view") drawPrompt(party);
   if (DETAILS[view]) drawDetail(view, party);
   scrollTo(0, 0);
@@ -188,7 +189,7 @@ function drawParty(party) {
   $("#client-doors").replaceChildren(
     door("client", "La fiche client", moneyLine(party) || "Coordonnées, lieux et prix"),
     door("site", "Envoyer mon site", "Le message est prêt"),
-    ...(party.eventType === "birthday" ? [] : [door("contract", "Le contrat", "Le relire, l’envoyer, ranger le contrat signé")]),
+    ...(party.eventType === "birthday" ? [] : [door("infos", "Le questionnaire du contrat", "Les mariés remplissent leurs informations"), door("contract", "Le contrat", "Le relire, l’envoyer, ranger le contrat signé")]),
   );
   $("#party-changed").hidden = !playlist || !submittedAt || submittedAt <= playlist.updatedAt;
   $("#doors").replaceChildren(

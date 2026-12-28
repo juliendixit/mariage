@@ -72,8 +72,10 @@ function lockPage() {
 
 /* ---------- Étapes ---------- */
 
-const BOOKED = ["site", "agreed", "contract", "signed", "deposit"];
-const stepsOf = (party) => (party.eventType === "birthday" ? ["site", "agreed", "deposit", "form"] : [...BOOKED, "form"]);
+const stepsOf = (party) => (party.eventType === "birthday" ? ["site", "agreed", "deposit", "form"]
+  : ["site", "agreed", "info", "contract", "signed", "deposit", "form"]);
+/** « Déjà réservé » : le questionnaire n'est pas coché, il n'est peut-être jamais parti. */
+const bookedSteps = (party) => stepsOf(party).filter((step) => step !== "info" && step !== "form");
 const isDone = (party, step) => Boolean(party.tracking && party.tracking.steps[step]);
 const daysUntil = (date) => Math.round((Date.parse(date) - Date.parse(today())) / 86400000);
 
@@ -85,7 +87,7 @@ function euros(amount) {
 function moneyLine({ tracking }) {
   if (!tracking || !tracking.money) return "";
   const { deposit, balance } = tracking.money;
-  return `${euros(deposit + balance)} : acompte ${euros(deposit)}, solde ${euros(balance)}`;
+  return `${euros(deposit + balance)} : acompte ${euros(deposit)}, reste dû ${euros(balance)}`;
 }
 
 /** À partir de deux semaines avant la fête, et tant qu'il n'est pas coché, même après. */
@@ -101,7 +103,7 @@ function balanceDue(party) {
  */
 function nextStep(party) {
   if (!party.tracking) return null;
-  const { meeting, money } = party.tracking;
+  const { meeting, money, infoAt, infoComplete } = party.tracking;
   if (isDone(party, "signed") && !isDone(party, "deposit") && (!money || money.deposit > 0)) return ["Acompte à recevoir", ""];
   if (party.submittedAt) return null;
   const steps = stepsOf(party);
@@ -109,7 +111,8 @@ function nextStep(party) {
   return {
     site: ["Nouvelle demande", ""],
     agreed: [meeting ? "Rendez-vous prévu" : "Rendez-vous à fixer", meeting ? "tag-wait" : ""],
-    contract: ["Contrat à envoyer", ""],
+    info: [infoComplete ? "Contrat à envoyer" : "Infos à demander", ""],
+    contract: infoAt || infoComplete ? ["Contrat à envoyer", ""] : ["Infos en attente", "tag-wait"],
     signed: ["Contrat envoyé", "tag-wait"],
     deposit: ["Acompte à recevoir", ""],
     form: ["Formulaire à envoyer", ""],
@@ -118,7 +121,7 @@ function nextStep(party) {
 
 function drawSteps(party, left) {
   const { submittedAt, playlist } = party;
-  const { money, meeting } = party.tracking || {};
+  const { money, meeting, infoAt } = party.tracking || {};
   const amount = (key) => (money ? ` : ${euros(money[key])}` : "");
   const box = (step, text, note) => {
     const input = el("input", { type: "checkbox", checked: isDone(party, step) || (step === "form" && Boolean(submittedAt)) });
@@ -132,7 +135,8 @@ function drawSteps(party, left) {
   $("#steps").replaceChildren(
     box("site", "Site envoyé", day("site")),
     box("agreed", "Rendez-vous fait, c’est d’accord", day("agreed") || meeting),
-    ...(isBirthday ? [] : [box("contract", "Contrat envoyé", day("contract")), box("signed", "Contrat signé", day("signed"))]),
+    ...(isBirthday ? [] : [box("info", "Questionnaire du contrat envoyé", infoAt ? `Informations reçues le ${new Date(infoAt).toLocaleDateString("fr-FR")}` : day("info")),
+      box("contract", "Contrat envoyé", day("contract")), box("signed", "Contrat signé", day("signed"))]),
     box("deposit", `Acompte reçu${amount("deposit")}`, day("deposit")),
     box("form", "Formulaire envoyé", day("form")),
     auto(submittedAt, submittedAt ? `Réponses reçues le ${new Date(submittedAt).toLocaleDateString("fr-FR")}` : "Réponses en attente"),
@@ -141,7 +145,7 @@ function drawSteps(party, left) {
     box("balance", `Solde reçu${amount("balance")}`, day("balance")),
   );
   $("#step-error").textContent = "";
-  $("#skip").hidden = Boolean(submittedAt) || stepsOf(party).slice(0, -1).some((step) => isDone(party, step));
+  $("#skip").hidden = Boolean(submittedAt) || bookedSteps(party).some((step) => isDone(party, step));
   $("#party-unsaved").hidden = !unsaved.has(party.id);
 }
 
@@ -169,14 +173,30 @@ async function setSteps(party, steps, done) {
 
 function skipToForm() {
   const party = partyOf(history.state.id);
-  setSteps(party, stepsOf(party).slice(0, -1), true);
+  setSteps(party, bookedSteps(party), true);
 }
 
 /** Message envoyé ou copié : l'étape se coche toute seule. */
 function markSent({ view, id }) {
   const party = id && partyOf(id);
-  const step = { site: "site", ready: "form" }[view];
+  const step = { site: "site", infos: "info", ready: "form" }[view];
   if (party && step && !isDone(party, step)) setSteps(party, [step], true);
+}
+
+/** Même écran que le lien du formulaire musical. */
+function drawInfoLink(party) {
+  $("#ready-title").textContent = "Le questionnaire du contrat";
+  $("#message").value = `Bonjour ${party.partnerNames.join(" et ")},
+
+Pour préparer votre contrat, j’ai besoin de quelques informations. Cela prend deux minutes :
+${party.infoLink}
+
+Dès que je les ai, je vous envoie le contrat.
+
+Ce lien est personnel, merci de ne pas le partager.
+
+Julien, Dixit Music`;
+  $("#copy").textContent = "Copier le message";
 }
 
 /* ---------- Fiche du client ---------- */
@@ -203,8 +223,10 @@ function readAmount(text) {
   return /^\d{1,5}(\.\d{1,2})?$/.test(plain) ? Number(plain) : (plain ? null : 0);
 }
 
-/** Une à la fois et dans l'ordre : la dernière version de la fiche est toujours la dernière enregistrée. */
-function saveClient(party, file, status) {
+/** Une à la fois et dans l'ordre : la dernière modification est toujours la dernière enregistrée. */
+function saveClient(party, change, status) {
+  // Seulement ce que Julien vient de changer : sa page restée ouverte n'efface pas ce que les mariés ont envoyé entre-temps.
+  const file = { ...unsaved.get(party.id), ...change };
   unsaved.set(party.id, file);
   status("Enregistrement…");
   saving = saving.then(async () => {
@@ -227,81 +249,76 @@ function saveClient(party, file, status) {
 
 function drawClient({ tracking, prices }, party) {
   const isBirthday = party.eventType === "birthday";
-  const known = { fullName1: party.partnerNames[0] || "", fullName2: party.partnerNames[1] || "", ...tracking, ...unsaved.get(party.id) };
-  const file = {};
-  // Un prix que Google n'a pas encore reçu repart avec la prochaine modification.
-  const waiting = unsaved.get(party.id);
-  if (waiting && waiting.money) file.money = waiting.money;
+  const known = { ...tracking, ...unsaved.get(party.id) };
+  const firstNames = { fullName1: party.partnerNames[0], fullName2: party.partnerNames[1] };
   const status = el("p", { className: "hint save-status" });
   status.setAttribute("role", "status");
   const retry = el("button", { type: "button", className: "btn-add", textContent: "Réessayer", hidden: true });
-  const save = () => saveClient(party, { ...file }, (text, failed = false) => {
+  const save = (change) => saveClient(party, change, (text, failed = false) => {
     status.textContent = text;
     status.classList.toggle("error", failed);
     retry.hidden = !failed;
   });
-  retry.addEventListener("click", save);
+  retry.addEventListener("click", () => save({}));
 
   const field = ([key, label, { type = "text", wedding = false, ...options } = {}]) => {
     if (wedding && isBirthday) return null;
-    file[key] = known[key] || "";
-    const input = el("input", { type, value: file[key], maxLength: 300, ...options });
-    input.addEventListener("change", () => { file[key] = input.value; save(); });
+    const placeholder = firstNames[key] ? `${firstNames[key]} et son nom de famille` : "";
+    const input = el("input", { type, value: known[key] || "", maxLength: 300, placeholder, ...options });
+    input.addEventListener("change", () => save({ [key]: input.value }));
     return el("label", { className: "field" }, el("span", { textContent: isBirthday && key === "fullName1" ? "Nom et prénom du client" : label }), input);
   };
   const notes = el("textarea", { rows: 4, value: known.notes || "", maxLength: 5000 });
-  file.notes = notes.value;
-  notes.addEventListener("change", () => { file.notes = notes.value; save(); });
+  notes.addEventListener("change", () => save({ notes: notes.value }));
 
   const call = known.phone ? el("a", { className: "btn-add call", href: `tel:${known.phone.replace(/[^\d+]/g, "")}`, textContent: "Appeler" }) : null;
   return [
     status, retry, call,
     ...CLIENT_FIELDS.map(([title, fields]) => el("section", { className: "client-part" }, el("h2", { textContent: title }), ...fields.map(field))),
     el("section", { className: "client-part" }, el("h2", { textContent: "Le prix" }),
-      ...drawMoney(known.money, prices, isBirthday, (money) => { file.money = money; save(); })),
+      ...drawMoney(known.money, prices, isBirthday, (money) => save({ money }))),
     el("section", { className: "client-part" }, el("h2", { textContent: "Vos notes" }),
       el("label", { className: "field" }, el("span", { textContent: "Pour vous seul" }), notes)),
   ];
 }
 
-/** Julien tape l'acompte et le solde : le total est leur somme, et le contrat suit. */
+/** Julien tape le total et l'acompte : le reste dû se calcule, et le contrat suit. */
 function drawMoney(saved, prices, isBirthday, onChange) {
   const start = saved || { deposit: prices.deposit, balance: prices.package - prices.deposit, km: 0, ceremony: false };
   const amountField = (label, value, unit) => {
     const input = el("input", { type: "text", inputMode: "decimal", value: String(value).replace(".", ","), maxLength: 12 });
     return { input, node: el("label", { className: "field" }, el("span", { textContent: `${label}, en ${unit}` }), input) };
   };
+  const cents = (amount) => Math.round(amount * 100) / 100;
+  const total = amountField("Total", cents(start.deposit + start.balance), "euros");
   const deposit = amountField("Acompte", start.deposit, "euros");
-  const balance = amountField("Solde", start.balance, "euros");
   const km = amountField("", start.km, "");
   km.node.firstChild.textContent = `Km au-delà de 100 km (${euros(prices.km)} le km)`;
   const ceremony = el("input", { type: "checkbox", checked: start.ceremony });
-  const total = el("p", { className: "total" });
+  const rest = el("p", { className: "total" });
+  rest.setAttribute("role", "status");
   const explain = el("p", { className: "hint" });
   explain.setAttribute("role", "status");
   const error = el("p", { className: "error" });
   error.setAttribute("role", "alert");
 
-  const optionsOf = (kilometers) => (ceremony.checked ? prices.ceremony : 0) + Math.round(kilometers * prices.km * 100) / 100;
+  const optionsOf = (kilometers) => (ceremony.checked ? prices.ceremony : 0) + cents(kilometers * prices.km);
   let options = optionsOf(start.km);
 
-  const read = () => ({ deposit: readAmount(deposit.input.value), balance: readAmount(balance.input.value), km: readAmount(km.input.value), ceremony: ceremony.checked });
+  /** Rien n'est enregistré tant qu'un montant n'est pas juste. */
   const show = () => {
-    const money = read();
+    const [sum, first, kilometers] = [total, deposit, km].map(({ input }) => readAmount(input.value));
+    const problem = (text) => { rest.textContent = explain.textContent = ""; error.textContent = text; return null; };
+    if ([sum, first, kilometers].includes(null)) return problem("Un montant n’est pas lisible. Écrivez par exemple 600 ou 1440,50.");
+    if (!sum) return problem("Il manque le montant total.");
+    if (first > sum) return problem("L’acompte est plus grand que le total.");
+    const money = { deposit: first, balance: cents(sum - first), km: kilometers, ceremony: ceremony.checked };
+    const extra = optionsOf(kilometers);
+    const own = cents(sum - extra);
+    if (own <= 0) return problem("Le total est trop bas pour les options choisies.");
     error.textContent = "";
-    if ([money.deposit, money.balance, money.km].includes(null)) {
-      error.textContent = "Un montant n’est pas lisible. Écrivez par exemple 600 ou 1440,50.";
-      return null;
-    }
-    const sum = money.deposit + money.balance;
-    const extra = optionsOf(money.km);
-    const own = Math.round((sum - extra) * 100) / 100;
-    total.textContent = `Total : ${euros(sum)}`;
-    if (own <= 0) {
-      error.textContent = "Le total est trop bas pour les options choisies.";
-      return null;
-    }
-    const gap = Math.round((prices.package - own) * 100) / 100;
+    rest.textContent = `Reste dû : ${euros(money.balance)}`;
+    const gap = cents(prices.package - own);
     explain.textContent = [
       extra ? `Dont ${euros(own)} de forfait et ${euros(extra)} d’options.` : "",
       isBirthday || !gap ? "" : gap > 0 ? `Remise de ${euros(gap)} sur votre forfait habituel (${euros(prices.package)}). Elle n’est pas écrite dans le contrat.`
@@ -317,19 +334,19 @@ function drawMoney(saved, prices, isBirthday, onChange) {
     if (confirm) confirm.hidden = true;
     onChange(money);
   };
-  /** Une option ajoutée ou retirée se reporte sur le solde ; Julien peut ensuite le changer. */
+  /** Une option ajoutée ou retirée se reporte sur le total ; Julien peut ensuite le changer. */
   const optionChanged = () => {
     const kilometers = readAmount(km.input.value);
-    const rest = readAmount(balance.input.value);
-    if (kilometers !== null && rest !== null) {
+    const sum = readAmount(total.input.value);
+    if (kilometers !== null && sum !== null) {
       const next = optionsOf(kilometers);
-      balance.input.value = String(Math.max(0, Math.round((rest + next - options) * 100) / 100)).replace(".", ",");
+      total.input.value = String(Math.max(0, cents(sum + next - options))).replace(".", ",");
       options = next;
     }
     changed();
   };
+  total.input.addEventListener("change", changed);
   deposit.input.addEventListener("change", changed);
-  balance.input.addEventListener("change", changed);
   km.input.addEventListener("change", optionChanged);
   ceremony.addEventListener("change", optionChanged);
   show();
@@ -337,7 +354,7 @@ function drawMoney(saved, prices, isBirthday, onChange) {
   if (confirm) confirm.addEventListener("click", changed);
   return [
     ...(isBirthday ? [] : [el("label", { className: "check field" }, ceremony, el("span", { textContent: `Sonoriser la cérémonie (${euros(prices.ceremony)})` }))]),
-    ...(isBirthday ? [] : [km.node]), el("div", { className: "two" }, deposit.node, balance.node), total, explain, error, confirm,
+    ...(isBirthday ? [] : [km.node]), el("div", { className: "two" }, total.node, deposit.node), rest, explain, error, confirm,
   ];
 }
 
@@ -361,7 +378,7 @@ function drawContract({ tracking }, party) {
   const money = party.tracking && party.tracking.money;
   const place = el("div", {}, el("p", { className: "hint", textContent: "Chargement…" }));
   if (!money) {
-    place.replaceChildren(el("p", { className: "notice", textContent: "Il manque le prix. Dans la fiche client, vérifiez l’acompte et le solde, puis touchez « Garder ce prix »." }), openClient("Ouvrir la fiche client"));
+    place.replaceChildren(el("p", { className: "notice", textContent: "Il manque le prix. Dans la fiche client, vérifiez le total et l’acompte, puis touchez « Garder ce prix »." }), openClient("Ouvrir la fiche client"));
   } else {
     loadContract(party, place, openClient);
   }
@@ -394,6 +411,8 @@ Voici votre contrat pour le ${frenchDate(party.date)}. Relisez-le tranquillement
 N’hésitez pas si vous avez la moindre question.
 
 Julien, Dixit Music`;
+  const sent = (known.contracts || []).filter((contract) => contract.kind === "sent").pop();
+  const isStale = Boolean(sent && known.infoAt && known.infoAt > sent.savedAt);
   const message = el("textarea", { rows: 9, value: text });
   const status = el("p", { className: "hint" });
   status.setAttribute("role", "status");
@@ -434,7 +453,9 @@ Julien, Dixit Music`;
 
   place.replaceChildren(
     el("p", { className: "total", textContent: moneyLine(party) }),
-    ...(missing.length ? [el("p", { className: "notice", textContent: `À compléter dans la fiche, sinon il y aura des pointillés à remplir à la main : ${missing.join(", ")}.` })] : []),
+    ...(missing.length ? [el("p", { className: "notice", textContent: `À compléter dans la fiche, sinon il y aura des pointillés à remplir à la main : ${missing.join(", ")}.` }),
+      el("button", { type: "button", className: "btn-add", textContent: "Demander aux mariés", onclick: () => go("infos", party.id) })] : []),
+    ...(isStale ? [el("p", { className: "notice", textContent: "Les mariés ont changé leurs informations depuis l’envoi du contrat. Relisez-le, puis renvoyez-le." })] : []),
     ...(reply.mediator ? [] : [el("p", { className: "notice", textContent: "Le contrat parle du médiateur de la consommation sans le nommer. Donnez son nom à Claude dès que vous l’avez." })]),
     el("details", { className: "moment" }, el("summary", {}, el("strong", { textContent: "Relire le contrat" }), el("span", { textContent: "Tout le texte, déjà rempli" })),
       el("div", { className: "contract-text" }, ...contractPreview(reply.blocks))),

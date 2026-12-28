@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#15130f">
+  <title>Votre contrat · Dixit Music</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="owner">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <p class="wordmark">Dixit Music</p>
+    <p class="progress-text" id="corner"></p>
+  </div>
+</header>
+
+<noscript><p class="noscript">Cette page a besoin de JavaScript pour fonctionner.</p></noscript>
+
+<main class="page">
+  <section id="wait">
+    <h1 tabindex="-1">Votre contrat</h1>
+    <p class="lead" id="wait-text" role="status">Un instant…</p>
+    <button type="button" class="btn btn-dark" id="retry" hidden>Réessayer</button>
+  </section>
+
+  <form id="infos" novalidate hidden>
+    <h1 tabindex="-1">Votre contrat</h1>
+    <p class="lead" id="lead"></p>
+    <p class="notice" id="again" hidden>J’ai déjà reçu vos informations. Remplissez seulement ce qui change, puis envoyez.</p>
+
+    <section class="client-part">
+      <h2>Vous</h2>
+      <label class="field"><span id="name1-label">Nom et prénom</span>
+        <input type="text" name="fullName1" maxlength="300" autocapitalize="words" autocomplete="off" required></label>
+      <label class="field"><span id="name2-label">Nom et prénom</span>
+        <input type="text" name="fullName2" maxlength="300" autocapitalize="words" autocomplete="off" required></label>
+      <label class="field"><span>Adresse complète</span>
+        <input type="text" name="address" maxlength="300" autocomplete="street-address" placeholder="Rue, code postal et ville" required></label>
+      <label class="field"><span>Téléphone</span>
+        <input type="tel" name="phone" maxlength="300" autocomplete="tel" required></label>
+      <label class="field"><span>E-mail</span>
+        <input type="email" name="email" maxlength="300" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    </section>
+
+    <section class="client-part">
+      <h2>Le jour J</h2>
+      <p class="hint">Vous ne savez pas encore ? Laissez vide, on complétera ensemble.</p>
+      <label class="field"><span>Lieu de réception</span>
+        <input type="text" name="venue" maxlength="300" placeholder="Nom et adresse" autocomplete="off"></label>
+      <label class="field"><span>Lieu de la cérémonie <em>si je m’occupe du son</em></span>
+        <input type="text" name="ceremonyPlace" maxlength="300" placeholder="Nom et adresse" autocomplete="off"></label>
+      <label class="field"><span>Début du cocktail</span>
+        <input type="text" name="cocktail" maxlength="300" placeholder="17 h 30" autocomplete="off"></label>
+      <label class="field"><span>Heure de fin imposée par le lieu</span>
+        <input type="text" name="end" maxlength="300" placeholder="4 h, ou aucune" autocomplete="off"></label>
+      <label class="field"><span>Contact sur place le jour J</span>
+        <input type="text" name="onSite" maxlength="300" placeholder="Nom et téléphone" autocomplete="off"></label>
+    </section>
+
+    <p class="error" id="error" role="alert"></p>
+    <button type="submit" class="btn btn-dark" id="send">Envoyer mes informations</button>
+    <p class="privacy">Ces informations servent uniquement à préparer votre contrat et votre mariage. Dixit Music est seul à les recevoir, par l’intermédiaire de Google, et les supprime 6 mois après le mariage. Seul le contrat signé est gardé plus longtemps. Pour toute demande, écrivez à <a href="mailto:dixitmusic83@gmail.com">dixitmusic83@gmail.com</a>.</p>
+  </form>
+
+  <section id="done" hidden>
+    <h1 tabindex="-1">Merci !</h1>
+    <p class="lead">Vos informations sont bien arrivées. Je prépare votre contrat et je vous l’envoie.</p>
+    <p>Une erreur, un changement ? Rouvrez simplement le même lien.</p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="recap.js"></script>
+<script src="infos.js"></script>
+</body>
+</html>
