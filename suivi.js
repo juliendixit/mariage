@@ -456,7 +456,6 @@ Julien, Dixit Music`;
     ...(missing.length ? [el("p", { className: "notice", textContent: `À compléter dans la fiche, sinon il y aura des pointillés à remplir à la main : ${missing.join(", ")}.` }),
       el("button", { type: "button", className: "btn-add", textContent: "Demander aux mariés", onclick: () => go("infos", party.id) })] : []),
     ...(isStale ? [el("p", { className: "notice", textContent: "Les mariés ont changé leurs informations depuis l’envoi du contrat. Relisez-le, puis renvoyez-le." })] : []),
-    ...(reply.mediator ? [] : [el("p", { className: "notice", textContent: "Le contrat parle du médiateur de la consommation sans le nommer. Donnez son nom à Claude dès que vous l’avez." })]),
     el("details", { className: "moment" }, el("summary", {}, el("strong", { textContent: "Relire le contrat" }), el("span", { textContent: "Tout le texte, déjà rempli" })),
       el("div", { className: "contract-text" }, ...contractPreview(reply.blocks))),
     el("label", { className: "field lead" }, el("span", { textContent: "Votre message, avec le contrat" }), message),
